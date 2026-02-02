@@ -1,0 +1,23 @@
+=== XxxDetector Trace ===
+
+[Preprocess] 开始
+[Preprocess] 结束 0.26 ms
+
+[Core] 开始
+[Core] 结束 0.00 ms
+
+[Postprocess] 开始
+[Postprocess] 结束 0.06 ms
+Run ID: xxx_20260202_121746_709_0000
+Input: points: 100
+Output: success=true, strategy=default, total_ms=0.34
+Total time: 0.34 ms
+
+Stage timings:
+  Preprocess     :     0.27 ms
+  Core           :     0.00 ms
+  Postprocess    :     0.07 ms
+
+Saved intermediate clouds:
+  /home/std/project/test_skill_detect/trace/xxx/xxx_20260202_121746_709_0000/01_preprocessed.ply
+  /home/std/project/test_skill_detect/trace/xxx/xxx_20260202_121746_709_0000/99_final.ply

@@ -9,6 +9,7 @@ find_package(PCL REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(GTest REQUIRED)
 find_package(Glog REQUIRED)
+find_package(OpenCV REQUIRED)
 
 # 包含目录
 include_directories(
@@ -16,6 +17,7 @@ include_directories(
     ${EIGEN3_INCLUDE_DIR}
     ${GTEST_INCLUDE_DIRS}
     ${GLOG_INCLUDE_DIRS}
+    ${OpenCV_INCLUDE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/impl
 )
@@ -29,6 +31,8 @@ add_definitions(${PCL_DEFINITIONS})
 # 源文件
 set(SOURCES
     impl/simple_obstacle_detect.cpp
+    impl/simple_obstacle_detect_para.cpp
+    impl/simple_obstacle_yaml_config_loader.cpp
 )
 
 # 测试源文件
@@ -40,6 +44,7 @@ set(TEST_SOURCES
 add_library(simple_obstacle_detection_lib ${SOURCES})
 target_link_libraries(simple_obstacle_detection_lib
     ${PCL_LIBRARIES}
+    ${OpenCV_LIBS}
 )
 
 # 创建测试可执行文件
@@ -47,6 +52,7 @@ add_executable(simple_obstacle_detection_test ${TEST_SOURCES})
 target_link_libraries(simple_obstacle_detection_test
     simple_obstacle_detection_lib
     ${PCL_LIBRARIES}
+    ${OpenCV_LIBS}
     GTest::gtest
     GTest::gtest_main
     glog::glog

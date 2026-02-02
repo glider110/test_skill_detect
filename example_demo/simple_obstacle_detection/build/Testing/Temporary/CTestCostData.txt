@@ -1,2 +1,0 @@
-SimpleObstacleDetectorTest 2 0.0322088
----

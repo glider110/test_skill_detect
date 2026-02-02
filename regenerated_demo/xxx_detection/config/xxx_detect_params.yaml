@@ -1,0 +1,19 @@
+%YAML:1.0
+# 可选：xxx 检测算法默认参数（YAML）
+# 若使用 xxx_yaml_config_loader，可从此文件加载默认值
+
+debug:
+  enable_debug: true
+  # 建议使用绝对路径，避免从不同工作目录运行时“找不到输出”。
+  debug_dir: "/home/std/project/test_skill_detect/trace/xxx"
+
+# 诊断/trace 配置（对应 XxxDetector::diag）
+diag:
+  full_trace: true
+  save_all_clouds: true
+  save_every_n: 1
+
+strategy: "default"   # default / fast / accurate
+
+# 业务参数示例
+voxel_size: 0.05

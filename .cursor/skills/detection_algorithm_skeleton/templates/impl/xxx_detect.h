@@ -33,6 +33,8 @@ public:
     bool init(const XxxParams& params);
     bool detect(const PointCloudPtr& input_cloud, XxxResult& result);
 
+    const XxxResult& lastResult() const { return last_result_; }
+
 private:
     struct RunContext {
         std::string run_id;
@@ -47,6 +49,7 @@ private:
     void addDuration(const std::string& stage, double ms);
     void saveCloud(const PointCloudPtr& cloud, const std::string& name);
     void finalizeRun(const XxxResult& result);
+    void setResultFailed(XxxResult& result, const std::string& error_msg);
 
     bool preprocess(const PointCloudPtr& in, PointCloudPtr& out);
     bool coreAlgorithm(const PointCloudPtr& in, XxxResult& result);
@@ -57,19 +60,20 @@ private:
     bool core_accurate(const PointCloudPtr& in, XxxResult& result);
 
 #define RUN_STAGE(stage_name, func, ...) do { \
-    bool stage_ok = false; \
-    { \
-        auto timer = DebugHelper::ScopedTimer(stage_name, [this](double ms){ addDuration(stage_name, ms); }); \
-        if (diag.full_trace) current_run_.detailed_log << "\n[" << stage_name << "] 开始\n"; \
-        stage_ok = func(__VA_ARGS__); \
-        if (diag.full_trace) current_run_.detailed_log << "[" << stage_name << "] 结束 " \
-            << std::fixed << std::setprecision(2) << timer.elapsed_ms() << " ms\n"; \
-    } \
-    if (!stage_ok) { \
-        if (diag.full_trace) current_run_.detailed_log << "[" << stage_name << "] FAILED\n"; \
-        return false; \
-    } \
-} while(0)
+        const char* const _stage_name = (stage_name); \
+        bool stage_ok = false; \
+        { \
+            auto timer = DebugHelper::ScopedTimer(_stage_name, [this, _stage_name](double ms){ addDuration(_stage_name, ms); }); \
+            if (enable_trace_this_run_) current_run_.detailed_log << "\n[" << _stage_name << "] 开始\n"; \
+            stage_ok = func(__VA_ARGS__); \
+            if (enable_trace_this_run_) current_run_.detailed_log << "[" << _stage_name << "] 结束 " \
+                << std::fixed << std::setprecision(2) << timer.elapsed_ms() << " ms\n"; \
+        } \
+        if (!stage_ok) { \
+            if (enable_trace_this_run_) current_run_.detailed_log << "[" << _stage_name << "] FAILED\n"; \
+            return false; \
+        } \
+    } while(0)
 
     XxxParams params_;
     std::shared_ptr<DebugHelper> debug_helper_;
@@ -77,6 +81,7 @@ private:
     XxxResult last_result_;
     bool initialized_ = false;
     int detect_count_ = 0;
+    bool enable_trace_this_run_ = false;
 };
 
 }  // namespace perception

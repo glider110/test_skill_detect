@@ -40,6 +40,7 @@ struct SimpleObstacleParams {
     int max_cluster_size = 50000;         // 最大聚类点数
     
     // 可选：从 YAML 加载参数
+        std::string yaml_config_path;        // YAML 配置路径
     bool loadFromYaml(const std::string& path);
 };
 

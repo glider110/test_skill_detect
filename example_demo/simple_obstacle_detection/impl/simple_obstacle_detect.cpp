@@ -1,5 +1,6 @@
 // 检测器实现（按 skill 组织形式放在 impl/）
 #include "simple_obstacle_detect.h"
+#include "simple_obstacle_yaml_config_loader.h"
 #include <pcl/filters/voxel_grid.h>
 #include <pcl/filters/passthrough.h>
 #include <pcl/segmentation/extract_clusters.h>
@@ -9,7 +10,21 @@
 namespace perception {
 
 bool SimpleObstacleDetector::init(const SimpleObstacleParams& params) {
+    // 参数优先级约定：调用方传入 params 作为默认值；若 yaml_config_path 非空且加载成功，则用 YAML 覆盖存在的 key。
     params_ = params;
+    if (!params_.yaml_config_path.empty()) {
+        SimpleObstacleYamlConfigLoader loader(params_.yaml_config_path);
+        if (loader.isConfigFileExists()) {
+            if (!loader.loadParameters(&params_)) {
+                LOG(WARNING) << "Failed to load YAML params, fallback to provided params. path="
+                             << params_.yaml_config_path;
+            }
+        } else {
+            LOG(WARNING) << "YAML config not found, fallback to provided params. path="
+                         << params_.yaml_config_path;
+        }
+    }
+
     debug_helper_ = DebugHelper::create(params_.debug_dir);
     debug_helper_->setEnable(params_.enable_debug);
     initialized_ = true;

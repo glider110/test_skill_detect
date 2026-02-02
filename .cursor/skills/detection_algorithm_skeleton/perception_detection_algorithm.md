@@ -12,7 +12,6 @@
 ## 〇、检测算法的组织形式
 
 **约定：一个检测算法一个检测文件夹；参数定义放在 impl 里；config 放默认 YAML（可选）；算法以 .cpp + .h 形式提供。**
-
 推荐目录结构（参考 `modules/point_cloud_process/algorithm/cliff_boundary_detection`）：
 
 ```
@@ -25,13 +24,12 @@ xxx_detection/                    # 一个检测算法一个文件夹
 │   ├── xxx_detect.cpp           # 【必选】检测器实现
 │   ├── debug_helper.h           # 【必选】调试辅助（ScopedTimer、RunId、saveCloud、saveDetectionLog）
 │   ├── xxx_yaml_config_loader.h # 【可选】YAML 配置加载器声明
-│   └── xxx_yaml_config_loader.cpp # 【可选】YAML 配置加载器实现
+│   ├── xxx_yaml_config_loader.cpp # 【可选】YAML 配置加载器实现
 ├── xxx_detect_test.cpp          # 【推荐】单元测试
 └── ...
 ```
 
 | 内容 | 必选/可选 | 说明 |
-|------|-----------|------|
 | **impl/xxx_detect_para.h** | **必选** | 参数与结果结构体（Params、Result 等）。 |
 | **impl/xxx_detect.h** | **必选** | 检测器类声明。 |
 | **impl/xxx_detect.cpp** | **必选** | 检测器实现，符合六块骨架。 |
@@ -39,12 +37,8 @@ xxx_detection/                    # 一个检测算法一个文件夹
 | **impl/debug_helper.h** | **必选** | 调试辅助：ScopedTimer、RunId、saveCloud、saveDetectionLog。 |
 | **impl/xxx_yaml_config_loader.h/.cpp** | 可选 | YAML 配置加载器，从 config 或指定路径加载参数。 |
 | **xxx_detect_test.cpp** | 推荐 | 单元测试，与 impl 同级。 |
-
-- **必选项**：新算法至少需提供 `impl/xxx_detect_para.h`、`impl/xxx_detect.h`、`impl/xxx_detect.cpp`、`impl/debug_helper.h` 四件。
 - **参数**：定义在 `impl/xxx_detect_para.h`，由模块 para 或 YAML 注入，算法内只读 `params_`。
 - **算法**：按 **.h + .cpp** 分离，便于编译与单测；如需向后兼容，可在原位置保留一层薄封装头文件（仅 `#include` 新 impl 头文件）。
-
-#### 可选：读取 YAML 配置的接口
 
 若算法需要从 YAML 文件加载默认/覆盖参数，可在 **impl/** 下增加 **YAML 配置加载器**（.h + .cpp），结构参考 `modules/perception/lib-src/src/detectors/material_cart_detection/impl/opencv_yaml_config_loader.*`：
 
@@ -56,8 +50,6 @@ xxx_detection/                    # 一个检测算法一个文件夹
 **接口约定（可选）：**
 
 - 构造函数：`explicit XxxYamlConfigLoader(const std::string& config_file_path);`
-- 加载入口：`bool loadParameters(XxxParamsPtr params);`，成功返回 true，文件不存在或解析失败返回 false。
-- 存在性/路径：`bool isConfigFileExists() const;`、`std::string getConfigFilePath() const;`
 - 在检测器 `init()` 中：若提供 YAML 路径则先 `XxxYamlConfigLoader loader(path); if (loader.loadParameters(params_)) { ... }`，否则使用模块 para 或代码默认值。
 
 参考实现：`material_cart_detection/impl/opencv_yaml_config_loader.h`、`opencv_yaml_config_loader.cpp`。
@@ -152,6 +144,36 @@ xxx_detection/                    # 一个检测算法一个文件夹
 | `templates/config/xxx_detect_params.yaml` | 可选 | 默认 YAML 示例 |
 
 使用方式：按 skill 组织形式，将 `templates/` 整目录或 `impl/` 复制到目标模块 → 重命名（Xxx → 你的算法名）→ 实现 Params/Result 与 Pipeline 子步骤；**必选**至少包含 para.h、.h、.cpp、debug_helper.h 四件；详见 `templates/README.md`。
+
+---
+
+## 八、工程化约定（推荐）
+
+### detect() 返回值 vs Result.success
+
+- `detect()` 返回 `bool`：建议表示**流程是否正常执行**。
+	- 返回 `false`：初始化失败、输入无效、内部异常/关键步骤失败等（需要上层关注/告警）。
+	- 返回 `true`：流程正常跑完。
+- `result.success`：建议表示**业务上是否检测成功/输出是否有效**。
+	- `true`：检测到目标/输出有效。
+	- `false`：没检测到目标或结果不满足阈值（通常不是异常）。
+
+这能避免上层把“未检测到目标”误当成“算法异常”。
+
+### YAML 参数优先级（OpenCV FileStorage 推荐）
+
+推荐优先级：
+
+1. 上层传入/模块 para（作为默认值）
+2. 若 `params.yaml_config_path` 非空且加载成功：**仅覆盖 YAML 中存在的 key**（覆盖式加载）
+
+模板提供了 OpenCV FileStorage 的 YAML Loader：`templates/impl/xxx_yaml_config_loader.h/.cpp`。
+
+### Debug/Trace 行为（避免副作用）
+
+- `params.enable_debug` 控制“是否允许落盘/输出调试”。
+- `diag.full_trace/save_all_clouds/save_every_n` 只影响**本次运行的 trace 行为**。
+- `save_every_n` 不应修改 `diag.full_trace` 本身（避免跑一次后把 full_trace 永久关掉）；建议用一个内部变量（如 `enable_trace_this_run_`）来控制本次是否 trace。
 
 ### 6.3 工程内源码路径（组织形式：一算法一文件夹，config + impl）
 

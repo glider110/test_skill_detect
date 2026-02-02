@@ -1,2 +1,0 @@
-/usr/bin/ar qc libsimple_obstacle_detection_lib.a CMakeFiles/simple_obstacle_detection_lib.dir/impl/simple_obstacle_detect.cpp.o
-/usr/bin/ranlib libsimple_obstacle_detection_lib.a

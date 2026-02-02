@@ -386,4 +386,55 @@ TEST(SimpleObstacleDetectorTest, DebugInfoAndCloudSaving) {
     // std::filesystem::remove_all(debug_dir);
 }
 
+TEST(SimpleObstacleDetectorTest, YamlOverridesParams) {
+    // 写一个临时 YAML，验证 FileStorage 覆盖逻辑生效
+    std::filesystem::path temp_dir = std::filesystem::temp_directory_path() / "simple_obstacle_yaml_test";
+    std::filesystem::create_directories(temp_dir);
+    std::filesystem::path yaml_path = temp_dir / "params.yaml";
+
+    {
+        std::ofstream f(yaml_path);
+        ASSERT_TRUE(f.is_open());
+        f << "%YAML:1.0\n";
+        f << "debug:\n";
+        f << "  enable_debug: 0\n";
+        f << "  debug_dir: \"./trace/from_yaml\"\n";
+        f << "strategy: \"fast\"\n";
+        f << "voxel_size: 0.12\n";
+        f << "roi:\n";
+        f << "  min_x: -1.0\n";
+        f << "  max_x:  2.0\n";
+        f << "  min_y: -3.0\n";
+        f << "  max_y:  4.0\n";
+        f << "  min_z:  0.2\n";
+        f << "  max_z:  1.6\n";
+        f << "obstacle_detection:\n";
+        f << "  ground_height_threshold: 0.07\n";
+        f << "  cluster_tolerance: 0.33\n";
+        f << "  min_cluster_size: 7\n";
+        f << "  max_cluster_size: 123\n";
+    }
+
+    SimpleObstacleParams params;
+    params.enable_debug = true;               // 故意与 YAML 相反
+    params.debug_dir = "./trace/from_code";
+    params.strategy = "default";
+    params.voxel_size = 0.01f;
+    params.roi_min_x = -9.0f;
+    params.roi_max_x = 9.0f;
+    params.min_cluster_size = 50;
+    params.cluster_tolerance = 0.2f;
+    params.yaml_config_path = yaml_path.string();
+
+    SimpleObstacleDetector detector;
+    ASSERT_TRUE(detector.init(params));
+
+    // 跑一次检测，验证策略来自 YAML（间接证明 init 时 params_ 已被覆盖）
+    PointCloudPtr cloud = generateMockSceneCloud();
+    SimpleObstacleResult result;
+    ASSERT_TRUE(detector.detect(cloud, result));
+    EXPECT_TRUE(result.success);
+    EXPECT_EQ(result.strategy_used, "fast");
+}
+
 }  // namespace perception
