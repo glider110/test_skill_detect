@@ -1,0 +1,28 @@
+# 简单障碍物检测算法默认参数（YAML）
+# 若使用 simple_obstacle_yaml_config_loader，可从此文件加载默认值
+
+debug:
+  enable_debug: false
+  debug_dir: "./trace/simple_obstacle"
+
+strategy: "default"   # default / fast / accurate
+
+# 预处理参数
+voxel_size: 0.05      # 体素下采样尺寸（米）
+
+# ROI 参数
+roi:
+  min_x: -5.0         # ROI 最小 X（米）
+  max_x: 5.0          # ROI 最大 X（米）
+  min_y: -5.0         # ROI 最小 Y（米）
+  max_y: 5.0          # ROI 最大 Y（米）
+  min_z: 0.0          # ROI 最小 Z（米）
+  max_z: 2.0          # ROI 最大 Z（米）
+
+# 障碍物检测参数
+obstacle_detection:
+  ground_height_threshold: 0.1    # 地面高度阈值（米）
+  min_obstacle_height: 0.15       # 最小障碍物高度（米）
+  cluster_tolerance: 0.2         # 聚类容差（米）
+  min_cluster_size: 50           # 最小聚类点数
+  max_cluster_size: 50000        # 最大聚类点数

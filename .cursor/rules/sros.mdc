@@ -1,0 +1,60 @@
+---
+description: SROS 感知/点云/避障/导航相关目录与参数、模块参数接入约定。
+globs: "**/point_cloud_process/**,**/perception/**,**/obstacle_controller/**,**/navigation/**,**/config/config.csv"
+alwaysApply: false
+---
+
+# SROS 开发规则
+
+本规则面向感知算法相关开发，约定常驻目录、SROS 参数定义及模块参数接入方式。
+
+## 角色与常驻目录
+
+常驻目录为：
+
+- `modules/point_cloud_process/` — 点云与 3D ToF/避障雷达等处理
+- `modules/perception/` — 感知
+- `modules/obstacle_controller/` — 避障控制
+- `modules/navigation/` — 导航
+
+在以上目录或 config 相关文件下开发时，应遵循本规则中的参数与模块约定。
+
+## SROS 参数定义（config.csv）
+
+- **文件位置**：`cfg/sros-resources/config/config.csv`。
+- **表头**（保持与现网一致）：  
+  `id, parent_key, key, name, default_value, value, value_units, value_type, value_range, description, related_device_id, related_device_type, is_coverable, is_manual_init, is_update_online, is_category, is_editable, vehicle_type, order_id, min_version_requirement, changed_time, changed_user, permission, is_valid, value_range_text`
+- **key 命名**：
+  - 点云/避障相关：`obstacle.*`（如 `obstacle.enable_oba_tof_3d_camera_online`）、`poind_cloud_process.*`（注意：代码中沿用拼写 `poind_cloud_process`）。
+  - 新增参数时 key 需与代码中 `Settings::getInstance().getValue<T>("key", default)` 的第一个参数一致。
+- **约定**：新增或修改参数时同时维护 `default_value`、`value_type`、`value_range`/`value_range_text` 和 `description`，便于界面与校验。
+
+## point_cloud_process 模块参数接入方式
+
+约定以 **「模块 updateParaLoop → oba_para_ → sensor 调用」** 为标准模式：
+
+- **步骤 1 - 模块内订阅与读参**
+  - 在 `point_cloud_process_module.cpp` 的 `run()` 中订阅定时话题（如 `TIMER_50MS`），回调为 `updateParaLoop`。
+  - 在 `updateParaLoop(const sros::core::base_msg_ptr &m)` 中：
+    - 使用 `sros::core::Settings::getInstance()` 获取单例；
+    - 使用 `s.getValue<T>("key", default)` 从 config 读值；
+    - 将结果写入 `oba_para_`（类型为 `oba::ObstacleModulePara`，定义在 `obstacle_module_para.h`）。
+
+- **步骤 2 - 参数结构体**
+  - 模块级参数集中在 `obstacle_module_para.h` 的 `oba::ObstacleModulePara` 中；新增配置项时在此结构体增加对应成员，并在 `updateParaLoop` 中增加一次 `getValue` + 赋值。
+
+- **步骤 3 - sensor 使用**
+  - 通过 `PointCloudProcessFactory::createPointProcessor` 等创建 sensor 时传入 `oba_para_`。
+  - Sensor 在 `initSensorPara(device_name, oba_para)` 中调用 `BasePointCloudProcess::initSensorPara`，将 `oba_para` 存为成员 `para_`。
+  - 在 `processMsg` 等逻辑中只读 `para_`（如 `para_->enable_ust_back_online`、`para_->tof_3d_camera_no`），不在 sensor 内直接调用 `Settings::getInstance()` 读 config。
+
+- **要点**：配置只从 config.csv → Settings → 模块 `updateParaLoop` → `oba_para_` 这一条路径更新；sensor 仅使用 `oba_para_`/`para_`，保证单一数据源与线程安全（当前实现中 `oba_para_` 为 shared_ptr，sensor 持有一份引用）。
+
+## obstacle_controller / navigation 参数接入
+
+**obstacle_controller**、**navigation** 模块若需要从 config 读参并给下游使用，可参考 point_cloud_process 的做法：
+
+- **模块内统一读参**：在模块内订阅定时话题（如 TIMER_50MS），在 `updateParaLoop`（或同类回调）里用 `Settings::getInstance().getValue<T>("key", default)` 读 config，并写入模块级参数结构体（如 `*_para_`）。
+- **下游只读 para**：下游逻辑（子模块、controller、策略等）只读模块传入的 para 引用，不在下游内直接调用 `Settings::getInstance()` 读 config。
+
+这样与 point_cloud_process 保持一致：单一数据源、线程安全、便于维护。

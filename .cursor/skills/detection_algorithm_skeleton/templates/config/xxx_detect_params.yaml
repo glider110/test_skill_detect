@@ -1,0 +1,11 @@
+# 可选：xxx 检测算法默认参数（YAML）
+# 若使用 xxx_yaml_config_loader，可从此文件加载默认值
+
+debug:
+  enable_debug: false
+  debug_dir: "./trace/xxx"
+
+strategy: "default"   # default / fast / accurate
+
+# 业务参数示例
+voxel_size: 0.05
